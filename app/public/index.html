@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusFest Growth Center</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%232f5bd3'/><path d='M8 22l6-7 4 4 6-9' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#17191c; --ink2:#4a4f57; --ink3:#7b818a; --line:#e3e6ea; --line2:#eef0f3;
+  --accent:#2f5bd3; --accent-soft:#e8eefc; --good:#1f8a4c; --good-soft:#e6f4ec; --warn:#b26a00; --warn-soft:#fdf1df;
+  --bad:#c23b31; --bad-soft:#fbe9e7; --plan:#7a4fc9; --plan-soft:#f1ebfb; --est:#8a6d00; --est-soft:#fbf5dc;
+  --bar:#2f5bd3; --bar2:#9db3ee; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#111316; --panel:#1a1d21; --ink:#eceef1; --ink2:#b9bec6; --ink3:#868c95; --line:#2c3036; --line2:#23272c;
+  --accent:#7d9cf0; --accent-soft:#1f2a45; --good:#5cc489; --good-soft:#16301f; --warn:#e0a44a; --warn-soft:#33270f;
+  --bad:#ef7d72; --bad-soft:#3a1c19; --plan:#b597ef; --plan-soft:#2a2140; --est:#d9bf55; --est-soft:#2f2a12;
+  --bar:#7d9cf0; --bar2:#3c4f86; --shadow:none;}}
+:root[data-theme="dark"]{
+  --bg:#111316; --panel:#1a1d21; --ink:#eceef1; --ink2:#b9bec6; --ink3:#868c95; --line:#2c3036; --line2:#23272c;
+  --accent:#7d9cf0; --accent-soft:#1f2a45; --good:#5cc489; --good-soft:#16301f; --warn:#e0a44a; --warn-soft:#33270f;
+  --bad:#ef7d72; --bad-soft:#3a1c19; --plan:#b597ef; --plan-soft:#2a2140; --est:#d9bf55; --est-soft:#2f2a12;
+  --bar:#7d9cf0; --bar2:#3c4f86; --shadow:none;}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--accent)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 420px;min-height:100vh}
+.app.chat-closed{grid-template-columns:minmax(0,1fr) 0}
+.main{min-width:0;display:flex;flex-direction:column}
+header.top{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 20px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.brand{display:flex;flex-direction:column;margin-right:auto}
+.brand b{font-size:16px;letter-spacing:-.01em}
+.brand span{font-size:12px;color:var(--ink3)}
+.asof{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.asof label{font-size:12px;color:var(--ink3)}
+.asof input[type=range]{width:180px}
+.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;color:var(--ink2);background:var(--panel);white-space:nowrap}
+.pill.changed{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.pill.ok{border-color:var(--good);color:var(--good);background:var(--good-soft)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{border-color:var(--ink3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.small{padding:3px 9px;font-size:12px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn:disabled{opacity:.5;cursor:default}
+nav.tabs{display:flex;gap:2px;padding:0 20px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+nav.tabs button{border:0;background:none;padding:10px 14px;cursor:pointer;color:var(--ink2);border-bottom:2px solid transparent;white-space:nowrap}
+nav.tabs button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.content{padding:18px 20px 40px;display:flex;flex-direction:column;gap:16px}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:1300px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr 1fr}}
+@media (max-width:1100px){.app{grid-template-columns:1fr}.chat{position:fixed;inset:0 0 0 auto;width:min(420px,100vw);z-index:20;box-shadow:0 0 0 100vmax rgba(0,0,0,.25)}.app.chat-closed .chat{display:none}}
+@media (max-width:700px){.g4,.g3,.g2{grid-template-columns:1fr}.content{padding:14px 16px}header.top{padding:10px 16px}nav.tabs{padding:0 8px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow);min-width:0}
+.card h3{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:8px;justify-content:space-between}
+.card h3 small{font-weight:400;color:var(--ink3)}
+.kpi .v{font-size:26px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .sub{color:var(--ink3);font-size:12px;margin-top:2px}
+.meter{height:6px;background:var(--line2);border-radius:4px;margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--bar);border-radius:4px}
+.meter.warn i{background:var(--warn)}.meter.bad i{background:var(--bad)}.meter.good i{background:var(--good)}
+.muted{color:var(--ink3)}
+.small{font-size:12px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line2);text-align:left;vertical-align:middle}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink3);font-weight:600;white-space:nowrap}
+td.n,th.n{text-align:right}
+.scroll{overflow-x:auto}
+.num{border:0;background:none;padding:0;cursor:pointer;font:inherit;color:inherit;border-bottom:1px dotted var(--ink3);font-variant-numeric:tabular-nums}
+.num:hover{color:var(--accent);border-bottom-color:var(--accent)}
+.num.plan{color:var(--plan)}.num.estimate{color:var(--est)}
+.chip{display:inline-block;font:11px/1.6 var(--mono);padding:0 6px;border-radius:5px;background:var(--accent-soft);color:var(--accent);cursor:pointer;border:0;vertical-align:baseline;white-space:nowrap}
+.chip.plan{background:var(--plan-soft);color:var(--plan)}.chip.estimate{background:var(--est-soft);color:var(--est)}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:5px;background:var(--line2);color:var(--ink2);white-space:nowrap}
+.tag.high{background:var(--bad-soft);color:var(--bad)}.tag.medium{background:var(--warn-soft);color:var(--warn)}.tag.low,.tag.info{background:var(--accent-soft);color:var(--accent)}
+.tag.good{background:var(--good-soft);color:var(--good)}.tag.plan{background:var(--plan-soft);color:var(--plan)}.tag.estimate{background:var(--est-soft);color:var(--est)}
+.tag.scale{background:var(--good-soft);color:var(--good)}.tag.change{background:var(--warn-soft);color:var(--warn)}.tag.stop{background:var(--bad-soft);color:var(--bad)}
+.flag{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2);align-items:flex-start}
+.flag:last-child{border-bottom:0}
+.flag .body{flex:1;min-width:0}
+.funnel .row{display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:6px 0}
+.funnel .bar{height:22px;background:var(--bar);border-radius:4px;min-width:2px}
+.funnel .conv{grid-column:2;font-size:12px;color:var(--ink3);margin:-2px 0 2px}
+.funnel .conv.drop{color:var(--bad);font-weight:600}
+input.in,select.in,textarea.in{border:1px solid var(--line);border-radius:7px;padding:5px 8px;background:var(--panel);min-width:0}
+input.in:focus,select.in:focus,textarea.in:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-items:end}
+.form label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--ink3)}
+.note{font-size:12px;color:var(--ink3);margin-top:8px}
+.banner{border:1px solid var(--warn);background:var(--warn-soft);color:var(--ink);border-radius:10px;padding:10px 14px;font-size:13px}
+.banner.info{border-color:var(--line);background:var(--panel)}
+.svgchart{width:100%;height:auto;display:block}
+.svgchart text{fill:var(--ink3);font-size:10px}
+/* chat */
+.chat{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;height:100vh;position:sticky;top:0;min-width:0}
+.chat header{padding:12px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+.chat header b{flex:1}
+.msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:100%;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-radius:12px 12px 2px 12px;padding:8px 12px;max-width:85%}
+.msg.bot{background:var(--bg);border:1px solid var(--line);border-radius:12px 12px 12px 2px;padding:10px 12px}
+.msg.bot p{margin:0 0 8px}.msg.bot p:last-child{margin-bottom:0}
+.msg.bot ul,.msg.bot ol{margin:4px 0 8px;padding-left:20px}
+.msg.bot table{font-size:12px;margin:6px 0}
+.msg.bot h4{margin:8px 0 4px;font-size:13px}
+.msg .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11px;color:var(--ink3);align-items:center}
+.msg details{margin-top:6px;font-size:12px;color:var(--ink2)}
+.msg details code{font:11px var(--mono)}
+.pending{border:1px solid var(--accent);border-radius:10px;padding:10px 12px;background:var(--panel);margin-top:8px}
+.pending .t{font-weight:600}
+.pending .row{display:flex;gap:8px;margin-top:8px}
+.composer{border-top:1px solid var(--line);padding:10px;display:flex;gap:8px;align-items:flex-end}
+.composer textarea{flex:1;resize:none;min-height:40px;max-height:140px}
+.suggest{display:flex;flex-wrap:wrap;gap:6px}
+.suggest button{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer;text-align:left}
+.typing{color:var(--ink3);font-size:12px}
+.pop{position:fixed;z-index:50;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:12px 14px;max-width:360px;font-size:12px}
+.pop .v{font-size:18px;font-weight:650;margin:2px 0 6px}
+.pop dl{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;margin:0}
+.pop dt{color:var(--ink3)}.pop dd{margin:0;overflow-wrap:anywhere}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;z-index:60;font-size:13px;max-width:90vw}
+pre.out{font:12px/1.45 var(--mono);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;max-height:560px;white-space:pre-wrap}
+.hidden{display:none!important}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--ink3);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.overdue{color:var(--bad);font-weight:600}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="main">
+    <header class="top">
+      <div class="brand"><b>CampusFest Growth Center</b><span>Attendee growth · ingest → insight → action</span></div>
+      <div class="asof">
+        <label for="asof">Data as of</label>
+        <input type="range" id="asofRange" min="0" max="95" step="1" aria-label="as-of day">
+        <input type="date" id="asof" class="in">
+        <button class="btn small" data-jump="2025-03-01">1 Mar</button>
+        <button class="btn small" data-jump="2025-04-11">Day before event</button>
+        <button class="btn small" data-jump="latest">Latest</button>
+      </div>
+      <span class="pill" id="dataPill">loading…</span>
+      <label class="pill" title="Your name is recorded on every change you make">You: <input id="who" class="in" style="border:0;padding:0;width:90px;background:transparent" placeholder="your name"></label>
+      <button class="btn primary" id="chatToggle">Ask the analyst</button>
+    </header>
+    <nav class="tabs" id="tabs">
+      <button data-tab="overview" class="on">Overview</button>
+      <button data-tab="campaigns">Campaigns</button>
+      <button data-tab="plan">Plan &amp; signals</button>
+      <button data-tab="tasks">Tasks</button>
+      <button data-tab="data">Data &amp; changes</button>
+      <button data-tab="tools">Tool explorer</button>
+    </nav>
+    <div class="content" id="content"><div class="muted">Loading the data…</div></div>
+  </div>
+  <aside class="chat" id="chat">
+    <header><b>Growth Analyst</b><span class="pill" id="modelPill">AI</span><button class="btn small" id="newChat" title="Start a new conversation">New</button><button class="btn small ghost" id="chatClose" aria-label="Close">✕</button></header>
+    <div class="msgs" id="msgs"></div>
+    <div class="composer">
+      <textarea id="q" class="in" rows="2" placeholder="Ask about campaigns, targets, budgets, tasks…"></textarea>
+      <button class="btn primary" id="send">Send</button>
+    </div>
+  </aside>
+</div>
+<div id="pop" class="pop hidden"></div>
+
+<script>
+"use strict";
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } };
+
+const S = { state: null, dash: null, asOf: null, tab: store("gc_tab") || "overview", facts: {}, conv: store("gc_conv") || null, busy: false, tasks: [], scorecards: {} };
+
+// ------------------------------------------------------------ formatting
+const inr = v => v == null ? "–" : "₹" + Math.round(v).toLocaleString("en-IN");
+const num = v => v == null ? "–" : Math.round(v).toLocaleString("en-IN");
+const pct = (v, d = 1) => v == null ? "–" : (v * 100).toFixed(d) + "%";
+function fmt(f) {
+  if (!f) return "–";
+  const v = f.value;
+  if (v == null) return "n/a";
+  if (f.unit === "pct") return pct(v);
+  if (f.unit === "inr") return inr(v);
+  if (typeof v === "number") return Number.isInteger(v) ? num(v) : v.toLocaleString("en-IN", {maximumFractionDigits: 1});
+  return String(v);
+}
+function reg(out) { (out?.facts || []).forEach(f => S.facts[f.id] = f); return out; }
+function fact(out, metric, filters = {}) {
+  return (out?.facts || []).find(f => f.metric === metric && Object.entries(filters).every(([k, v]) => (f.filters || {})[k] === v));
+}
+function chip(f) {
+  if (!f) return "";
+  S.facts[f.id] = f;
+  const cls = f.evidence === "plan" ? "plan" : f.evidence === "estimate" ? "estimate" : "";
+  return `<button class="chip ${cls}" data-fact="${f.id}" title="${esc(f.evidence)}: click for the definition">${f.id}</button>`;
+}
+function val(f, withChip = true) { return f ? `${fmt(f)}${withChip ? " " + chip(f) : ""}` : "–"; }
+// compact form for dense tables: the number itself is the link to its fact
+function cell(f) {
+  if (!f) return "–";
+  S.facts[f.id] = f;
+  const cls = f.evidence === "plan" ? "plan" : f.evidence === "estimate" ? "estimate" : "";
+  return `<button class="num ${cls}" data-fact="${f.id}" title="${f.id} (${esc(f.evidence)}): click for the definition">${fmt(f)}</button>`;
+}
+
+// ------------------------------------------------------------ api
+function who() { return ($("#who").value || "").trim() || "guest"; }
+async function api(path, opts = {}) {
+  const headers = Object.assign({"x-user": who()}, opts.body && !(opts.body instanceof Blob) && !(opts.body instanceof ArrayBuffer) ? {"content-type": "application/json"} : {}, opts.headers || {});
+  const r = await fetch(path, Object.assign({}, opts, {headers}));
+  let j = null;
+  try { j = await r.json(); } catch (e) { j = {error: `HTTP ${r.status}`}; }
+  if (!r.ok) throw Object.assign(new Error(j?.error || j?.detail || `HTTP ${r.status}`), {status: r.status, body: j});
+  return j;
+}
+function toast(msg) {
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3200);
+}
+async function act(fn, okMsg) {
+  try { await fn(); if (okMsg) toast(okMsg); await refresh(); } catch (e) { toast("Not saved: " + e.message); }
+}
+
+// ------------------------------------------------------------ load
+async function refresh(keepTab = true) {
+  const [st, dash] = await Promise.all([api("/api/state"), api("/api/dashboard" + (S.asOf ? "?as_of=" + S.asOf : ""))]);
+  S.state = st; S.dash = dash; S.tasks = st ? (await api("/api/tasks")).tasks : [];
+  Object.values(dash).forEach(reg);
+  setupAsOf();
+  const p = $("#dataPill");
+  const changes = (st.edits || []).filter(e => e.active).length;
+  p.className = "pill " + (st.is_original && !changes ? "ok" : "changed");
+  p.textContent = (st.is_original ? "Original dataset" : "Changed dataset: " + st.dataset.name) + (changes ? ` + ${changes} app edit${changes > 1 ? "s" : ""}` : "") + ` · v${st.version}`;
+  p.title = st.storage;
+  $("#modelPill").textContent = (st.model || "").replace("anthropic/", "");
+  render();
+}
+function setupAsOf() {
+  const st = S.state, r = $("#asofRange"), d = $("#asof");
+  const start = new Date(st.history_start + "T00:00:00Z"), end = new Date(st.history_end + "T00:00:00Z");
+  const days = Math.round((end - start) / 864e5);
+  r.max = days; d.min = st.history_start; d.max = st.history_end;
+  const cur = S.asOf || st.history_end;
+  d.value = cur; r.value = Math.round((new Date(cur + "T00:00:00Z") - start) / 864e5);
+}
+function setAsOf(v) {
+  const st = S.state;
+  S.asOf = (!v || v === "latest" || v >= st.history_end) ? null : v < st.history_start ? st.history_start : v;
+  refresh();
+}
+$("#asofRange").addEventListener("input", e => {
+  const start = new Date(S.state.history_start + "T00:00:00Z");
+  $("#asof").value = new Date(start.getTime() + e.target.value * 864e5).toISOString().slice(0, 10);
+});
+$("#asofRange").addEventListener("change", () => setAsOf($("#asof").value));
+$("#asof").addEventListener("change", e => setAsOf(e.target.value));
+$$("[data-jump]").forEach(b => b.addEventListener("click", () => setAsOf(b.dataset.jump)));
+$("#tabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]"); if (!b) return;
+  S.tab = b.dataset.tab; store("gc_tab", S.tab); render();
+});
+
+// ------------------------------------------------------------ render
+function render() {
+  if (!S.dash) return;
+  $$("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === S.tab));
+  const c = $("#content");
+  const fn = {overview: viewOverview, campaigns: viewCampaigns, plan: viewPlan, tasks: viewTasks, data: viewData, tools: viewTools}[S.tab] || viewOverview;
+  c.innerHTML = banner() + fn();
+  (afterRender[S.tab] || (() => {}))();
+}
+const afterRender = {};
+function banner() {
+  const d = S.dash, st = S.state, parts = [];
+  const phase = d.target.phase || d.funnel.phase;
+  if (S.asOf) parts.push(`Replaying the campaign <b>as of ${S.asOf}</b> (end of day IST): only records visible on that day are counted${phase === "pre_event" ? "; attendance doesn't exist yet" : ""}.`);
+  if (!st.is_original) parts.push(`You are looking at an <b>uploaded, changed dataset</b> (${esc(st.dataset.name)}). <a href="#" data-goto="data">Switch back to the original</a>.`);
+  if (st.storage.startsWith("sqlite")) parts.push(`Storage is local to this server instance: changes may not persist.`);
+  return parts.length ? `<div class="banner">${parts.join("<br>")}</div>` : "";
+}
+document.addEventListener("click", e => {
+  const g = e.target.closest("[data-goto]"); if (g) { e.preventDefault(); S.tab = g.dataset.goto; render(); }
+});
+
+function kpiCard(title, actual, goal, ratio, opts = {}) {
+  const r = ratio?.value;
+  const cls = r == null ? "" : opts.cost ? (r > 1 ? "bad" : r > .9 ? "warn" : "good") : (r >= 1 ? "good" : r >= .9 ? "warn" : "bad");
+  return `<div class="card kpi"><h3>${title}</h3>
+    <div class="v">${fmt(actual)}</div>
+    <div class="sub">${opts.cost ? "of budget" : "goal"} ${fmt(goal)} ${chip(goal)} · ${r == null ? "–" : pct(r, 0)} ${chip(ratio)}</div>
+    <div class="meter ${cls}"><i style="width:${Math.min(100, (r || 0) * 100)}%"></i></div>
+    ${opts.note ? `<div class="note">${opts.note}</div>` : ""}</div>`;
+}
+
+function viewOverview() {
+  const d = S.dash, T = d.target, ph = T.phase;
+  const tiles = [
+    ["Identified people", "identified_people", "identified_external_people_goal"],
+    ["Registrations", "registered_people", "registration_goal"],
+    ["Verified visitors", "verified_visitors", "unique_external_visitors_goal"],
+    ["Marketing spend", "spend_inr", "marketing_budget_inr"]];
+  const idAll = fact(T, "identified_people")?.value, idCamp = (fact(d.funnel, "campaign_identified_people") || fact(d.funnel, "identified_people"))?.value;
+  const idNote = idAll != null && idCamp != null && idAll !== idCamp
+    ? `Everyone identified, including ${num(idAll - idCamp)} walk-ins first seen at the gate. The funnel starts at the ${num(idCamp)} reached through campaigns.` : "";
+  const kpis = tiles.map(([t, m, g]) => kpiCard(t, fact(T, m), fact(T, g), fact(T, m + "_vs_goal_pct"),
+    {cost: m === "spend_inr", note: m === "verified_visitors" && ph === "pre_event" ? "Before the event: no one has checked in yet." : m === "identified_people" ? idNote : ""})).join("");
+  return `<div class="muted small">Targets: <b>${esc(T.target_version)}</b> (in force from ${esc(T.target_effective_at)}) · phase: ${esc(ph.replace("_", " "))}</div>
+  <div class="grid g4">${kpis}</div>
+  <div class="grid g2">${projectionCard()}${funnelCard()}</div>
+  <div class="grid g2">${trendCard()}${flagsCard()}</div>
+  ${reviewStrip()}`;
+}
+
+function projectionCard() {
+  const p = S.dash.projection;
+  if (p.method === "actual") {
+    const v = fact(p, "verified_visitors"), g = fact(p, "unique_external_visitors_goal"), r = fact(p, "verified_visitors_vs_goal_pct");
+    return `<div class="card"><h3>Outcome <span class="tag">actual</span></h3>
+      <div class="kpi"><div class="v">${fmt(v)}</div><div class="sub">verified visitors ${chip(v)} vs goal ${fmt(g)} ${chip(g)} · ${r ? pct(r.value, 0) : "–"} ${chip(r)}</div></div>
+      <div class="note">${esc(p.note)} Move the date back to see what the projection said before the event.</div></div>`;
+  }
+  const lo = fact(p, "projected_visitors_low"), hi = fact(p, "projected_visitors_high"), g = fact(p, "unique_external_visitors_goal");
+  const prl = fact(p, "projected_registrations_run_rate"), prc = fact(p, "projected_registrations_curve"), rg = fact(p, "registration_goal");
+  const sr = fact(p, "plan_show_rate_assumption"), rr = fact(p, "registration_run_rate_14d"), dl = fact(p, "days_to_event");
+  return `<div class="card"><h3>Projected outcome at event start <span class="tag estimate">estimate</span></h3>
+    <div class="kpi"><div class="v">${fmt(lo)}–${fmt(hi)}</div><div class="sub">registered visitors ${chip(lo)} ${chip(hi)} vs visitor goal ${fmt(g)} ${chip(g)}</div></div>
+    <table class="small" style="margin-top:8px"><tr><td>Registrations, flat pace (${fmt(rr)}/day × ${fmt(dl)} days)</td><td class="n">${val(prl)}</td></tr>
+    <tr><td>Registrations, 2025 weekly curve</td><td class="n">${prc ? val(prc) : "<span class='muted'>too early</span>"}</td></tr>
+    <tr><td>Registration goal</td><td class="n">${val(rg)}</td></tr>
+    <tr><td>Show rate assumed (plan)</td><td class="n">${val(sr)}</td></tr></table>
+    <div class="note">${(p.assumptions || []).map(esc).join(" ")}</div></div>`;
+}
+
+function funnelCard() {
+  const F = S.dash.funnel;
+  const stages = [["Identified via campaigns", "identified_people"], ["Registered", "registered_people"], ["Confirmed", "confirmed"], ["Visited (registered)", "registered_visitors"]];
+  const ff = m => fact(F, m) || (m === "identified_people" ? fact(F, "campaign_identified_people") : null);
+  const top = ff("identified_people")?.value || 1;
+  let h = "";
+  stages.forEach(([lab, m], i) => {
+    const f = ff(m);
+    if (i > 0) {
+      const cm = `conv_${stages[i - 1][1]}_to_${m}`, cf = fact(F, cm);
+      if (cf) h += `<div class="row"><span></span><div class="conv ${F.biggest_drop === cm ? "drop" : ""}">↓ ${pct(cf.value)} ${chip(cf)}${F.biggest_drop === cm ? " · biggest drop" : ""}</div><span></span></div>`;
+    }
+    h += `<div class="row"><span>${lab}</span><div class="bar" style="width:${f && f.value != null ? Math.max(.5, f.value / top * 100) : 0}%"></div><span class="n" style="text-align:right">${f ? (f.value == null ? "n/a" : num(f.value)) : "–"} ${chip(f)}</span></div>`;
+  });
+  return `<div class="card funnel"><h3>Funnel <small>people, de-duplicated</small></h3>${h}<div class="note">${esc(F.note || "")}. Walk-ins enter at the gate and are not in this funnel.</div></div>`;
+}
+
+function trendCard() {
+  const R = S.dash.trend_regs.facts, W = S.dash.weekly_review, plan = {};
+  const start = new Date("2025-01-15T00:00:00Z");
+  const cps = {4: 500, 6: 1140, 8: 1570, 10: 2280};
+  const wk = R.map(f => f.filters.week_start);
+  let cum = 0; const cumv = R.map(f => (cum += f.value));
+  const W_ = 620, H = 200, pad = 28, n = R.length || 1, bw = (W_ - pad * 2) / n;
+  const maxBar = Math.max(1, ...R.map(f => f.value)), maxCum = Math.max(1, ...cumv, 2280);
+  const y = v => H - pad - v / maxBar * (H - pad * 2), yc = v => H - pad - v / maxCum * (H - pad * 2);
+  let bars = R.map((f, i) => `<rect x="${pad + i * bw + 2}" y="${y(f.value)}" width="${Math.max(1, bw - 4)}" height="${H - pad - y(f.value)}" fill="var(--bar2)" data-fact="${f.id}" style="cursor:pointer"><title>${f.filters.week_start}: ${f.value} registrations</title></rect>`).join("");
+  let line = cumv.map((v, i) => `${pad + i * bw + bw / 2},${yc(v)}`).join(" ");
+  const cpts = Object.entries(cps).map(([w, v]) => {
+    const dte = new Date(start.getTime() + w * 7 * 864e5).toISOString().slice(0, 10);
+    if (dte > S.dash.trend_regs.as_of) return "";
+    const idx = wk.findIndex((s, i) => s <= dte && (i === wk.length - 1 || wk[i + 1] > dte));
+    if (idx < 0) return "";
+    return `<g><circle cx="${pad + idx * bw + bw / 2}" cy="${yc(v)}" r="4" fill="none" stroke="var(--plan)" stroke-width="2"><title>plan checkpoint week ${w}: ${v}</title></circle></g>`;
+  }).join("");
+  const labels = R.map((f, i) => i % 2 === 0 ? `<text x="${pad + i * bw + bw / 2}" y="${H - 10}" text-anchor="middle">${f.filters.week_start.slice(5)}</text>` : "").join("");
+  return `<div class="card"><h3>Registrations by week <small>weeks start Monday</small></h3>
+    <svg class="svgchart" viewBox="0 0 ${W_} ${H}" role="img" aria-label="weekly registrations">
+      <line x1="${pad}" x2="${W_ - pad}" y1="${H - pad}" y2="${H - pad}" stroke="var(--line)"/>
+      ${bars}<polyline points="${line}" fill="none" stroke="var(--bar)" stroke-width="2"/>${cpts}${labels}
+      <text x="${pad}" y="12">weekly max ${num(maxBar)}</text><text x="${W_ - pad}" y="12" text-anchor="end">cumulative max ${num(maxCum)}</text>
+    </svg>
+    <div class="legend"><span><i style="background:var(--bar2)"></i>weekly registrations</span><span><i style="background:var(--bar)"></i>cumulative</span><span><i style="border:2px solid var(--plan);border-radius:50%"></i>2026 plan checkpoints (cumulative)</span></div></div>`;
+}
+
+function flagsCard() {
+  const D = S.dash.diagnose, flags = D.flags || [];
+  const rows = flags.map((f, i) => `<div class="flag"><span class="tag ${f.severity}">${esc(f.severity)}</span>
+    <div class="body"><div><b>${esc(f.campaign || "Overall")}</b> · <span class="muted small">${esc(f.rule)}</span></div>
+    <div>${esc(f.suggested_action)}</div>
+    <div class="small muted">${(f.fact_ids || []).map(id => chip(S.facts[id] || {id})).join(" ")} ${f.owner_name ? "· owner " + esc(f.owner_name) : ""}</div></div>
+    ${(() => { const t = (S.tasks || []).find(t => ["open", "in_progress"].includes(t.status) && t.campaign_id && t.campaign_id === f.campaign_id);
+      return t ? `<a href="#" class="tag good" data-goto="tasks" title="${esc(t.title)}">${esc(t.task_id)} open · ${esc(t.owner_name || t.owner_id)}</a>` : `<button class="btn small" data-flag="${i}">Make task</button>`; })()}</div>`).join("") || `<div class="muted">No rule fired at this date.</div>`;
+  return `<div class="card"><h3>What needs attention <small>${flags.length} rule${flags.length === 1 ? "" : "s"} fired</small></h3>${rows}
+    <details class="note"><summary>Rules and thresholds</summary>${Object.entries(D.rules || {}).map(([k, v]) => `<div><b>${k}</b>: ${esc(v)}</div>`).join("")}</details></div>`;
+}
+afterRender.overview = () => {
+  $$("[data-flag]").forEach(b => b.addEventListener("click", () => {
+    const f = S.dash.diagnose.flags[+b.dataset.flag];
+    openTaskForm({title: f.suggested_action.slice(0, 140), owner_id: f.owner_id || "", campaign_id: f.campaign_id || "",
+                  rationale: `Rule ${f.rule} fired as of ${S.dash.diagnose.as_of}.`, linked_fact_ids: f.fact_ids, source: "insight"});
+  }));
+};
+
+function reviewStrip() {
+  const W = S.dash.weekly_review, L = S.dash.ladder;
+  const att = fact(W, "checkpoint_attainment"), hs = fact(L, "high_turnup_channel_share"), hp = fact(L, "plan_high_turnup_channel_share");
+  return `<div class="grid g2">
+    <div class="card"><h3>Monday review <small>2026 plan checkpoints</small></h3>
+      ${W.band ? `<div><span class="tag ${W.band}">${esc(W.band)}</span> week ${W.week} · registrations ${val(fact(W, "registered_people"))} vs plan ${val(fact(W, "plan_checkpoint_registrations"))} = ${val(att)}</div><div style="margin-top:6px">${esc(W.prescribed_action)}</div>` : `<div class="muted">${esc(W.note || "No checkpoint reached yet at this date.")}</div>`}
+      <div class="note">Bands: ≥100% scale · 90–100% change · below 90% stop. Decider: ${esc(W.decider || "growth lead")}.</div></div>
+    <div class="card"><h3>Leading indicator <small>channel mix</small></h3>
+      <div>High turn-up channel share of sign-ups: <b>${val(hs)}</b> vs plan ${val(hp)}</div>
+      <div class="meter ${hs && hp && hs.value < hp.value ? "warn" : "good"}"><i style="width:${(hs?.value || 0) * 100}%"></i></div>
+      <div class="note">High turn-up channels: every campaign except Paid Social and Creator Partners. <a href="#" data-goto="plan">All signals</a></div></div></div>`;
+}
+
+// ------------------------------------------------------------ campaigns
+function viewCampaigns() {
+  const st = S.state, d = S.dash, C = d.campaigns, flags = d.diagnose.flags || [];
+  const team = st.team, owners = Object.entries(team);
+  const cols = [["identified_people", "Identified"], ["registered_people", "Registered"], ["registration_rate", "Reg. rate"], ["confirmed", "Confirmed"],
+                ["verified_visitors", "Visitors"], ["confirmed_show_rate", "Conf. show rate"], ["spend_inr", "Spend"], ["cost_per_registration", "₹/registration"], ["cost_per_visitor", "₹/visitor"]];
+  const keys = [...new Set(C.facts.map(f => f.filters.key))];
+  const camps = Object.fromEntries(st.campaigns.map(c => [c.campaign_id, c]));
+  const rows = keys.map(k => {
+    const c = camps[k] || {}, fl = flags.filter(f => f.campaign_id === k);
+    const isCamp = !!camps[k];
+    return `<tr data-cid="${esc(k)}"><td><b>${esc(k)}</b> ${esc(c.campaign_name || (k === "UNATTRIBUTED" ? "Walk-ins / unattributed" : ""))}<div class="small muted">${esc(c.channel || "")} ${fl.map(f => `<span class="tag ${f.severity}" title="${esc(f.suggested_action)}">${esc(f.rule.split("_")[0])}</span>`).join(" ")}</div></td>
+      <td>${isCamp ? `<select class="in" data-f="owner_id">${owners.map(([id, n]) => `<option value="${id}" ${id === c.owner_id ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>` : ""}</td>
+      <td>${isCamp ? `<select class="in" data-f="status">${st.statuses.map(s => `<option ${s === c.status ? "selected" : ""}>${s}</option>`).join("")}</select>` : ""}</td>
+      <td>${isCamp ? `<input class="in" data-f="budget_2026_inr" type="number" min="0" step="1000" style="width:90px" value="${c.budget_2026_inr ?? ""}">` : ""}</td>
+      ${cols.map(([m]) => { const f = fact(C, m, {key: k}); return `<td class="n">${cell(f)}</td>`; }).join("")}
+      <td>${isCamp ? `<button class="btn small" data-save="${esc(k)}">Save</button>` : ""}</td></tr>`;
+  }).join("");
+  const O = d.owners, okeys = [...new Set(O.facts.map(f => f.filters.key))];
+  const orows = okeys.map(k => `<tr><td>${esc(team[k] || (k === "UNATTRIBUTED" ? "Walk-ins / unattributed" : k))}</td>${["registered_people", "verified_visitors", "spend_inr", "cost_per_visitor"].map(m => { const f = fact(O, m, {key: k}); return `<td class="n">${cell(f)}</td>`; }).join("")}</tr>`).join("");
+  const campOpts = st.campaigns.map(c => `<option value="${c.campaign_id}">${c.campaign_id} ${esc(c.campaign_name)}</option>`).join("");
+  const ownerOpts = owners.map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join("");
+  const cur = st.targets[st.targets.length - 1] || {};
+  return `<div class="card"><h3>Campaigns <small>change owner, status or 2026 budget line, then Save · every number below recomputes</small></h3>
+    <div class="scroll"><table><thead><tr><th>Campaign</th><th>Owner</th><th>Status</th><th>2026 budget ₹</th>${cols.map(([, l]) => `<th class="n">${l}</th>`).join("")}<th></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="note">Attendance columns are blank before the event. Cost per visitor counts attributed visitors only (walk-ins have no cost). Status and 2026 budget are app fields; pausing a campaign keeps its history.</div></div>
+  <div class="grid g3">
+    <div class="card"><h3>Log spend / activity</h3><form class="form" id="fSpend">
+      <label>Campaign<select class="in" name="campaign_id">${campOpts}</select></label>
+      <label>Date<input class="in" type="date" name="activity_date" min="${st.history_start}" max="${st.history_end}" value="${S.asOf || st.history_end}" required></label>
+      <label>Spend ₹ (negative = credit)<input class="in" type="number" name="marketing_spend_inr" step="100" required></label>
+      <label>Impressions<input class="in" type="number" name="impressions" min="0"></label>
+      <label>Clicks<input class="in" type="number" name="clicks" min="0"></label>
+      <button class="btn primary">Add row</button></form>
+      <div class="note">Adds a Daily Marketing row (net of tax, like the source). Dates must be inside the data window.</div></div>
+    <div class="card"><h3>New target version <small>current: ${esc(cur.target_version || "")}</small></h3><form class="form" id="fTarget">
+      <label>Effective from<input class="in" type="date" name="effective_at" min="${st.history_start}" max="${st.history_end}" value="${S.asOf || st.history_end}" required></label>
+      <label>Identified goal<input class="in" type="number" name="identified_external_people_goal" value="${cur.identified_external_people_goal || ""}" required></label>
+      <label>Registration goal<input class="in" type="number" name="registration_goal" value="${cur.registration_goal || ""}" required></label>
+      <label>Visitor goal<input class="in" type="number" name="unique_external_visitors_goal" value="${cur.unique_external_visitors_goal || ""}" required></label>
+      <label>Budget ₹<input class="in" type="number" name="marketing_budget_inr" value="${cur.marketing_budget_inr || ""}" required></label>
+      <label>Name<input class="in" name="target_version" placeholder="e.g. budget cut"></label>
+      <button class="btn primary">Add version</button></form>
+      <div class="note">Comparisons use the version in force on the as-of date, so history stays honest.</div></div>
+    <div class="card"><h3>Add campaign</h3><form class="form" id="fCamp">
+      <label>ID<input class="in" name="campaign_id" placeholder="C08" required pattern="[Cc][0-9]{2,3}"></label>
+      <label>Name<input class="in" name="campaign_name" required></label>
+      <label>Channel<input class="in" name="channel" placeholder="college_partners" required></label>
+      <label>Owner<select class="in" name="owner_id">${ownerOpts}</select></label>
+      <label>2026 budget ₹<input class="in" type="number" name="budget_2026_inr" min="0"></label>
+      <button class="btn primary">Add</button></form>
+      <div class="note">A new campaign starts with no history; log spend against it and it shows up everywhere.</div></div>
+  </div>
+  <div class="card"><h3>By owner <small>current campaign owner</small></h3><div class="scroll"><table><thead><tr><th>Owner</th><th class="n">Registered</th><th class="n">Visitors</th><th class="n">Spend</th><th class="n">₹/visitor</th></tr></thead><tbody>${orows}</tbody></table></div></div>`;
+}
+const formData = f => Object.fromEntries([...new FormData(f).entries()].filter(([, v]) => v !== ""));
+afterRender.campaigns = () => {
+  $$("[data-save]").forEach(b => b.addEventListener("click", () => {
+    const tr = b.closest("tr"), cid = b.dataset.save, c = S.state.campaigns.find(x => x.campaign_id === cid), ch = {};
+    $$("[data-f]", tr).forEach(i => { const v = i.value, old = c[i.dataset.f]; if (String(v) !== String(old ?? "")) ch[i.dataset.f] = i.type === "number" ? (v === "" ? null : +v) : v; });
+    if (!Object.keys(ch).length) return toast("Nothing changed");
+    act(() => api(`/api/campaigns/${cid}`, {method: "PATCH", body: JSON.stringify(ch)}), `Saved ${cid}. Analytics updated.`);
+  }));
+  $("#fSpend").addEventListener("submit", e => { e.preventDefault(); act(() => api("/api/spend", {method: "POST", body: JSON.stringify(formData(e.target))}), "Spend row added. Analytics updated."); });
+  $("#fTarget").addEventListener("submit", e => { e.preventDefault(); act(() => api("/api/targets", {method: "POST", body: JSON.stringify(formData(e.target))}), "Target version added."); });
+  $("#fCamp").addEventListener("submit", e => { e.preventDefault(); act(() => api("/api/campaigns", {method: "POST", body: JSON.stringify(formData(e.target))}), "Campaign added."); });
+};
+
+// ------------------------------------------------------------ plan & signals
+function viewPlan() {
+  const d = S.dash, L = d.ladder, Sl = d.sla, B = d.budget;
+  const ladderRows = [["confirmed_share_of_signups", "Confirmed share of sign-ups"], ["unconfirmed_turnup", "Turn-up of the never-confirmed"],
+    ["high_turnup_channel_share", "High turn-up channel share"], ["plan_high_turnup_channel_share", "…plan"], ["turnup_high_channels", "Turn-up, high channels"],
+    ["turnup_low_channels", "Turn-up, low channels"], ["engaged_share_confirmed", "Engaged share of confirmed"]]
+    .map(([m, l]) => `<tr><td>${l}</td><td class="n">${cell(fact(L, m))}</td></tr>`).join("");
+  const slaNames = {SLA0: "No sign-up left unconfirmed (target 0)", SLA1: "Sign-ups confirmed within 72h (target ≥80%)", SLA2: "Unengaged confirmed nudged at D-7 and D-1 (target 100%)", SLA3: "Waitlist refilled within 24h"};
+  const slaRows = (Sl.slas || []).map(s => `<tr><td><b>${s.sla}</b> ${esc(slaNames[s.sla] || s.name || "")}${s.why ? `<div class="small muted">${esc(s.why)}</div>` : ""}</td><td class="n">${s.fact_id ? cell(S.facts[s.fact_id]) : "–"}</td><td>${s.met === true ? '<span class="tag good">met</span>' : s.met === false ? '<span class="tag high">missed</span>' : '<span class="tag">not tracked</span>'}</td></tr>`).join("");
+  const bRows = (B.rows || []).map(r => { const u = S.facts[r.used_fact]; return `<tr><td>${esc(r.key)} ${esc(r.name)}</td><td class="n">${cell(S.facts[r.plan_fact])}</td><td class="n">${r.spend_fact ? cell(S.facts[r.spend_fact]) : "–"}</td><td class="n">${u ? cell(u) : `<span class="muted small" title="${esc(r.note || "")}">not in data</span>`}</td></tr>`; }).join("");
+  const ideas = ["I1", "I2", "I3", "I4", "I5"].map(id => `<div class="card" id="sc-${id}"><div class="muted">Loading ${id}…</div></div>`).join("");
+  return `<div class="grid g3">
+    <div class="card"><h3>Metric ladder <small>leading indicators</small></h3><table>${ladderRows}</table><div class="note">${esc((L.untracked && "Reminder YES rate is not tracked yet: needs " + L.untracked.reminder_yes_rate) || "")}</div></div>
+    <div class="card"><h3>Operating targets (SLAs)</h3><table>${slaRows}</table></div>
+    <div class="card"><h3>Budget vs 2026 plan <small>edit lines on Campaigns</small></h3><div class="scroll"><table><thead><tr><th>Line</th><th class="n">Plan</th><th class="n">Spent</th><th class="n">Used</th></tr></thead>${bRows}</table></div><div class="note">${esc((B.caveats || []).join(" "))}</div></div>
+  </div>
+  <h3 style="margin:6px 0 0;font-size:14px">The five bets: scale / change / stop rules</h3>
+  <div class="grid g3">${ideas}</div>`;
+}
+afterRender.plan = async () => {
+  for (const id of ["I1", "I2", "I3", "I4", "I5"]) {
+    try {
+      const o = reg(await api(`/api/tools/idea_scorecard`, {method: "POST", body: JSON.stringify(S.asOf ? {idea_id: id, as_of: S.asOf} : {idea_id: id})}));
+      const el = $("#sc-" + id); if (!el) return;
+      const idea = o.idea || {};
+      const pi = (S.state.ideas || []).find(x => x.id === id) || {};
+      const rtxt = q => q ? `${q.kpi} ${q.op} ${Array.isArray(q.value) ? q.value.join("–") : q.value}${q.after_spend_inr ? ` after ₹${q.after_spend_inr.toLocaleString("en-IN")} spent` : ""}${q.by_week ? ` by week ${q.by_week}` : ""}${q.by ? ` by ${q.by}` : ""}` : "";
+      el.innerHTML = `<h3>${id} · ${esc(idea.name || "")} <small>${esc(idea.owner_name || "")} · ${esc(idea.when || "")}</small></h3>
+        <div class="small">Plan: +${esc(pi.extra_attendees ?? "?")} attendees at ₹${esc(pi.inr_per_extra ?? "?")} each <span class="tag plan">plan</span> · now: <b>${esc(o.overall || "")}</b></div>
+        <table class="small" style="margin-top:6px">${(o.rules || []).map(r => `<tr><td><span class="tag ${r.band}">${r.band}</span></td>
+          <td>${esc(rtxt(r.rule))}${r.rule && r.rule.and ? " and " + esc(rtxt(r.rule.and)) : ""}<div class="muted">→ ${esc(r.action || "")}</div>${r.why ? `<div class="muted">${esc(r.why)}</div>` : ""}</td>
+          <td>${r.verdict === "cannot evaluate" ? `<span class="tag">cannot evaluate</span>` : r.verdict === "triggered" ? `<span class="tag ${r.band}">triggered</span>` : `<span class="muted">${esc(r.verdict ?? "")}</span>`} ${(r.fact_ids || []).map(f => cell(S.facts[f])).join(" ")}</td></tr>`).join("")}</table>`;
+    } catch (e) { const el = $("#sc-" + id); if (el) el.innerHTML = `<div class="muted">${id}: ${esc(e.message)}</div>`; }
+  }
+};
+
+// ------------------------------------------------------------ tasks
+let taskFilter = {status: "open", owner: "", campaign: ""};
+function viewTasks() {
+  const st = S.state, team = st.team, today = st.today;
+  let ts = S.tasks.slice().sort((a, b) => (a.due_date || "9").localeCompare(b.due_date || "9"));
+  if (taskFilter.status === "open") ts = ts.filter(t => ["open", "in_progress"].includes(t.status));
+  else if (taskFilter.status !== "all") ts = ts.filter(t => t.status === taskFilter.status);
+  if (taskFilter.owner) ts = ts.filter(t => t.owner_id === taskFilter.owner);
+  if (taskFilter.campaign) ts = ts.filter(t => t.campaign_id === taskFilter.campaign);
+  const ownerOpts = sel => Object.entries(team).map(([id, n]) => `<option value="${id}" ${id === sel ? "selected" : ""}>${esc(n)}</option>`).join("");
+  const campOpts = sel => `<option value="">–</option>` + st.campaigns.map(c => `<option value="${c.campaign_id}" ${c.campaign_id === sel ? "selected" : ""}>${c.campaign_id} ${esc(c.campaign_name)}</option>`).join("");
+  const rows = ts.map(t => `<tr data-tid="${t.task_id}">
+    <td class="small muted">${t.task_id}</td>
+    <td><b>${esc(t.title)}</b>${t.rationale ? `<div class="small muted">${esc(t.rationale)}</div>` : ""}${t.success_metric ? `<div class="small">Success: ${esc(t.success_metric)}</div>` : ""}
+      <div class="small">${(t.linked_fact_ids || []).map(id => chip(S.facts[id] || {id})).join(" ")}</div></td>
+    <td><select class="in" data-tf="owner_id">${ownerOpts(t.owner_id)}</select></td>
+    <td><input class="in ${t.due_date && t.due_date < today && !["done", "cancelled"].includes(t.status) ? "overdue" : ""}" type="date" data-tf="due_date" value="${t.due_date || ""}"></td>
+    <td><select class="in" data-tf="campaign_id">${campOpts(t.campaign_id)}</select></td>
+    <td><select class="in" data-tf="status">${["open", "in_progress", "done", "cancelled"].map(s => `<option ${s === t.status ? "selected" : ""}>${s}</option>`).join("")}</select></td>
+    <td><span class="tag ${t.source === "copilot" ? "info" : t.source === "insight" ? "medium" : ""}">${esc(t.source || "manual")}</span><div class="small muted">${esc(t.created_by || "")}</div></td></tr>`).join("")
+    || `<tr><td colspan="7" class="muted">No tasks match. Create one below, from a flag on the Overview, or ask the analyst.</td></tr>`;
+  const counts = {open: S.tasks.filter(t => ["open", "in_progress"].includes(t.status)).length, overdue: S.tasks.filter(t => t.due_date && t.due_date < today && ["open", "in_progress"].includes(t.status)).length};
+  return `<div class="card"><h3>Tasks <small>${counts.open} open · ${counts.overdue} overdue · today ${today}</small></h3>
+    <div class="form" style="margin-bottom:10px">
+      <label>Show<select class="in" id="tfS">${["open", "all", "done", "cancelled"].map(s => `<option ${s === taskFilter.status ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+      <label>Owner<select class="in" id="tfO"><option value="">all</option>${ownerOpts(taskFilter.owner)}</select></label>
+      <label>Campaign<select class="in" id="tfC">${campOpts(taskFilter.campaign).replace("–", "all")}</select></label></div>
+    <div class="scroll"><table><thead><tr><th>ID</th><th>Task</th><th>Owner</th><th>Due</th><th>Campaign</th><th>Status</th><th>Source</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="note">Changes save as soon as you pick a value. Every change is in the audit log with your name.</div></div>
+  <div class="card" id="taskFormCard"><h3>New task</h3><form class="form" id="fTask">
+    <label style="grid-column:span 2">Title<input class="in" name="title" required maxlength="140"></label>
+    <label>Owner<select class="in" name="owner_id">${ownerOpts("")}</select></label>
+    <label>Due<input class="in" type="date" name="due_date" value="${today}"></label>
+    <label>Campaign<select class="in" name="campaign_id">${campOpts("")}</select></label>
+    <label style="grid-column:span 2">Why<input class="in" name="rationale" maxlength="600"></label>
+    <label>Success metric<input class="in" name="success_metric"></label>
+    <input type="hidden" name="linked_fact_ids"><input type="hidden" name="source" value="manual">
+    <button class="btn primary">Create task</button></form></div>`;
+}
+afterRender.tasks = () => {
+  $("#tfS").onchange = e => { taskFilter.status = e.target.value; render(); };
+  $("#tfO").onchange = e => { taskFilter.owner = e.target.value; render(); };
+  $("#tfC").onchange = e => { taskFilter.campaign = e.target.value; render(); };
+  $$("[data-tf]").forEach(i => i.addEventListener("change", () => {
+    const tid = i.closest("tr").dataset.tid;
+    act(() => api(`/api/tasks/${tid}`, {method: "PATCH", body: JSON.stringify({[i.dataset.tf]: i.value || null})}), `Saved ${tid}`);
+  }));
+  $("#fTask").addEventListener("submit", e => {
+    e.preventDefault(); const b = formData(e.target);
+    if (b.linked_fact_ids) b.linked_fact_ids = b.linked_fact_ids.split(","); else delete b.linked_fact_ids;
+    act(() => api("/api/tasks", {method: "POST", body: JSON.stringify(b)}), "Task created");
+  });
+};
+function openTaskForm(pre) {
+  S.tab = "tasks"; render();
+  const f = $("#fTask");
+  Object.entries(pre).forEach(([k, v]) => { if (f.elements[k]) f.elements[k].value = Array.isArray(v) ? v.join(",") : (v ?? ""); });
+  $("#taskFormCard").scrollIntoView({behavior: "smooth"}); f.elements.title.focus();
+  toast("Task form filled from the insight. Check it and press Create.");
+}
+
+// ------------------------------------------------------------ data & changes
+let auditCache = [];
+function viewData() {
+  const st = S.state, m = S.dash.meta, rep = st.ingest_report;
+  const ds = (st.datasets || []).map(d => `<tr><td>${esc(d.name)}${d.sha === st.original_sha ? ' <span class="tag good">original</span>' : ""}</td><td class="small muted">${d.sha.slice(0, 12)}</td><td class="small">${esc(d.by)} · ${esc((d.at || "").slice(0, 16))}</td><td>${d.active ? '<span class="tag info">active</span>' : `<button class="btn small" data-activate="${d.sha}">Use this</button>`}</td></tr>`).join("");
+  const ed = (st.edits || []).slice().reverse().map(e => { const n = (st.edit_notes || []).find(x => x.edit_id === e.id); return `<tr><td class="small muted">#${e.id}</td><td>${esc(e.summary)}${n && n.error ? `<div class="small" style="color:var(--bad)">${esc(n.error)}</div>` : ""}</td><td class="small">${esc(e.by)} · ${esc((e.at || "").slice(0, 16))}</td><td>${e.active ? `<button class="btn small" data-undo="${e.id}">Undo</button>` : `<span class="muted small">undone</span> <button class="btn small" data-redo="${e.id}">Redo</button>`}</td></tr>`; }).join("") || `<tr><td colspan="4" class="muted">No edits yet.</td></tr>`;
+  const ir = Object.entries(rep).map(([s, r]) => `<tr><td>${esc(s)}</td><td class="n">${num(r.rows_in)}</td><td class="n">${num(r.rows_kept)}</td><td class="n">${num(r.exact_repeats_dropped)}</td><td class="n">${r.conflicting_ids ? `<span class="tag medium">${r.conflicting_ids}</span>` : 0}</td></tr>`).join("");
+  return `<div class="grid g2">
+    <div class="card"><h3>Dataset <small>test with changed data</small></h3>
+      ${st.is_original ? "" : `<div class="banner" style="margin-bottom:8px">Using an uploaded dataset: <b>${esc(st.dataset.name)}</b>. <button class="btn small primary" data-activate="${st.original_sha}">Reset to the original data</button></div>`}
+      <div class="scroll"><table>${ds}</table></div>
+      <div class="form" style="margin-top:10px"><label style="grid-column:span 2">Upload a changed Attendee_Dataset.xlsx<input class="in" type="file" id="upl" accept=".xlsx"></label>
+      <button class="btn primary" id="uplBtn">Upload and use</button><a class="btn" href="/api/dataset/current.xlsx">Download active file</a><a class="btn" href="/api/dataset/original.xlsx">Download original</a></div>
+      <div id="uplMsg" class="small" style="margin-top:6px"></div>
+      <div class="note"><b>Format:</b> the same workbook as <i>Attendee Dataset.xlsx</i>, with the same sheet names (Event, Targets, Campaigns, Daily Marketing, People, Interest and Engagement, Registrations, Registration History, Check-ins) and column names. You can change, add or delete rows, add campaigns or target versions, and leave extra columns in. The easiest start is <b>Download active file</b>: edit it in Excel or Google Sheets and upload it here. Max 4 MB.
+      The file is validated, de-duplicated and reported on the right, and then every chart, table and copilot answer uses it. A file that doesn't fit is rejected with the reason, and the current data stays in use. Edits made in the app belong to the dataset they were made on. To go back, press <b>Use this</b> next to the original. The original file always stays available here, unchanged.</div></div>
+    <div class="card"><h3>Ingest report <small>active dataset</small></h3><div class="scroll"><table><thead><tr><th>Sheet</th><th class="n">Rows in</th><th class="n">Kept</th><th class="n">Exact repeats dropped</th><th class="n">Conflicting IDs</th></tr></thead>${ir}</table></div>
+      <div class="note">Exact repeated rows are import retries and count once. Same ID with different content is a conflict: the later row is kept and the copilot is told (limitation L11).</div></div></div>
+  <div class="card"><h3>Changes made in the app <small>undo any of them</small></h3><div class="scroll"><table>${ed}</table></div></div>
+  <div class="card"><h3>Audit log <small>every write, confirm and copilot question</small></h3><div id="audit" class="scroll small muted">Loading…</div></div>`;
+}
+afterRender.data = async () => {
+  $$("[data-undo]").forEach(b => b.onclick = () => act(() => api(`/api/edits/${b.dataset.undo}/undo`, {method: "POST"}), "Undone. Analytics updated."));
+  $$("[data-redo]").forEach(b => b.onclick = () => act(() => api(`/api/edits/${b.dataset.redo}/redo`, {method: "POST"}), "Re-applied."));
+  $$("[data-activate]").forEach(b => b.onclick = () => act(() => api(`/api/dataset/activate/${b.dataset.activate}`, {method: "POST"}), "Dataset switched."));
+  $("#uplBtn").onclick = () => {
+    const f = $("#upl").files[0]; if (!f) return toast("Pick an .xlsx file first");
+    if (!/\.xlsx$/i.test(f.name)) return toast("That isn't an .xlsx file. Save it from Excel or Google Sheets as .xlsx.");
+    if (f.size > 4 * 1024 * 1024) return toast("That file is over 4 MB. Remove unused sheets or columns and try again.");
+    const out = $("#uplMsg"); out.style.color = ""; out.textContent = "Uploading and validating…";
+    (async () => {
+      try {
+        const buf = await f.arrayBuffer();
+        await api("/api/dataset", {method: "POST", body: buf, headers: {"content-type": "application/octet-stream", "x-filename": f.name}});
+        toast(`Loaded ${f.name}. Everything now uses it.`); await refresh();
+      } catch (e) {
+        out.style.color = "var(--bad)";
+        out.innerHTML = `<b>Upload rejected.</b> ${esc(e.message)}<br>The data in use has not changed.`;
+      }
+    })();
+  };
+  try {
+    const a = (await api("/api/audit?n=80")).audit;
+    $("#audit").innerHTML = `<table>${a.map(x => `<tr><td>${esc((x.at || "").slice(0, 19).replace("T", " "))}</td><td>${esc(x.by)}</td><td><b>${esc(x.action)}</b></td><td>${esc(JSON.stringify(x.detail).slice(0, 220))}</td></tr>`).join("")}</table>`;
+  } catch (e) { $("#audit").textContent = e.message; }
+};
+
+// ------------------------------------------------------------ tool explorer
+let toolsCache = null;
+function viewTools() {
+  return `<div class="card"><h3>Tool explorer <small>the exact read-only tools the analyst calls · same numbers, same fact ids</small></h3>
+    <div class="form"><label>Tool<select class="in" id="toolSel"></select></label>
+    <label style="grid-column:span 3">Arguments (JSON)<textarea class="in" id="toolArgs" rows="3">{}</textarea></label><button class="btn primary" id="toolRun">Run</button></div>
+    <div class="note" id="toolDesc"></div><pre class="out" id="toolOut">Pick a tool and press Run.</pre></div>`;
+}
+afterRender.tools = async () => {
+  toolsCache = toolsCache || (await api("/api/tools")).tools;
+  const sel = $("#toolSel");
+  sel.innerHTML = toolsCache.map(t => `<option>${t.name}</option>`).join("");
+  const ex = {get_metrics: {metrics: ["cost_per_visitor", "confirmed_show_rate"], group_by: "campaign"}, get_trend: {metric: "registered_people"}, idea_scorecard: {idea_id: "I1"},
+              engagement_signal: {event_type: "engaged"}, what_if_reallocate: {from_campaign_id: "C02", to_campaign_id: "C05", amount_inr: 20000}, run_sql: {query: "select campaign_id, count(*) n from v_registrations group by 1"}};
+  const show = () => { const t = toolsCache.find(x => x.name === sel.value); $("#toolDesc").textContent = t.description; $("#toolArgs").value = JSON.stringify(Object.assign({}, ex[t.name] || {}, S.asOf && t.input_schema.properties.as_of ? {as_of: S.asOf} : {}), null, 1); };
+  sel.onchange = show; show();
+  $("#toolRun").onclick = async () => {
+    let args; try { args = JSON.parse($("#toolArgs").value || "{}"); } catch (e) { return toast("Arguments are not valid JSON"); }
+    $("#toolOut").textContent = "Running…";
+    try { const o = reg(await api(`/api/tools/${sel.value}`, {method: "POST", body: JSON.stringify(args)})); $("#toolOut").textContent = JSON.stringify(o, null, 1); }
+    catch (e) { $("#toolOut").textContent = "Error: " + e.message; }
+  };
+};
+
+// ------------------------------------------------------------ fact popover
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-fact]"), pop = $("#pop");
+  if (!c) { if (!e.target.closest("#pop")) pop.classList.add("hidden"); return; }
+  e.preventDefault();
+  const f = S.facts[c.dataset.fact];
+  pop.innerHTML = f && f.metric ? `<div class="muted">${esc(f.id)} · <span class="tag ${esc(f.evidence)}">${esc(f.evidence)}</span></div>
+    <div class="v">${fmt(f)}</div><b>${esc(f.metric)}</b>
+    <dl style="margin-top:6px"><dt>Definition</dt><dd>${esc(f.definition)}</dd><dt>As of</dt><dd>${esc(f.as_of)} (end of day IST)</dd>
+    ${f.filters && Object.keys(f.filters).length ? `<dt>Filters</dt><dd>${esc(JSON.stringify(f.filters))}</dd>` : ""}
+    ${f.sources && f.sources.length ? `<dt>Source</dt><dd>${esc(f.sources.join(", "))}</dd>` : ""}
+    ${f.assumptions && f.assumptions.length ? `<dt>Assumes</dt><dd>${esc(f.assumptions.join(" "))}</dd>` : ""}</dl>`
+    : `<div>${esc(c.dataset.fact)}: not loaded in this view.</div>`;
+  pop.classList.remove("hidden");
+  const r = c.getBoundingClientRect(), w = Math.min(360, window.innerWidth - 20);
+  pop.style.left = Math.max(10, Math.min(r.left, window.innerWidth - w - 10)) + "px";
+  pop.style.top = (r.bottom + 6 + 260 > window.innerHeight ? Math.max(10, r.top - 270) : r.bottom + 6) + "px";
+});
+
+// ------------------------------------------------------------ chat
+const SUGGEST = [
+  "Which campaigns should we scale, change or stop, and why?",
+  "Why did so many confirmed people not show up?",
+  "As of 1 March, are we on track for the visitor goal?",
+  "Is engagement a real predictor of turn-up, or channel mix?",
+  "Turn the biggest problem into a task for its owner.",
+  "Which colleges sent the most attendees?",
+];
+const DEMO = [
+  "What needs attention right now, and who owns it?",
+  "Of the campaigns flagged for cost, which is the most expensive per visitor, and how much more is that than Student Referrals?",
+  "Make that a task for its owner to cut spend, due 15 Dec 2026.",
+  "Which colleges did our visitors come from?",
+];
+function md(s) {
+  let h = esc(s);
+  h = h.replace(/```([\s\S]*?)```/g, (_, c) => `<pre class="out">${c}</pre>`);
+  // tables
+  h = h.replace(/(^\|.*\|\s*$\n?)+/gm, blk => {
+    const lines = blk.trim().split("\n").filter(l => !/^\|\s*:?-{2,}/.test(l));
+    return `<div class="scroll"><table>${lines.map((l, i) => `<tr>${l.replace(/^\||\|\s*$/g, "").split("|").map(c => i === 0 ? `<th>${c.trim()}</th>` : `<td>${c.trim()}</td>`).join("")}</tr>`).join("")}</table></div>`;
+  });
+  h = h.replace(/^#{1,4} (.*)$/gm, "<h4>$1</h4>");
+  h = h.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<i>$2</i>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  h = h.replace(/(?:^[-•] .*(?:\n|$))+/gm, b => `<ul>${b.trim().split("\n").map(l => `<li>${l.replace(/^[-•] /, "")}</li>`).join("")}</ul>`);
+  h = h.replace(/(?:^\d+\. .*(?:\n|$))+/gm, b => `<ol>${b.trim().split("\n").map(l => `<li>${l.replace(/^\d+\. /, "")}</li>`).join("")}</ol>`);
+  h = h.split(/\n{2,}/).map(p => /^\s*<(ul|ol|table|div|h4|pre)/.test(p) ? p : `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
+  h = h.replace(/<code>\[?(F-[0-9a-f]{8})\]?<\/code>|\[(F-[0-9a-f]{8})\]|\b(F-[0-9a-f]{8})\b(?![^<]*<\/button>)/g, (m, a, b, c) => { const id = a || b || c; const f = S.facts[id]; return `<button class="chip ${f && f.evidence === "plan" ? "plan" : f && f.evidence === "estimate" ? "estimate" : ""}" data-fact="${id}">${f ? fmt(f) + " · " : ""}${id}</button>`; });
+  return h;
+}
+function addMsg(role, html) {
+  const m = document.createElement("div"); m.className = "msg " + role; m.innerHTML = html; $("#msgs").appendChild(m);
+  $("#msgs").scrollTop = $("#msgs").scrollHeight; return m;
+}
+function botHtml(r) {
+  Object.assign(S.facts, r.facts || {});
+  const g = r.grounding || {};
+  const tools = (r.trace || []);
+  let h = md(r.reply || r.text || "");
+  (r.pending || []).forEach(p => {
+    const v = p.preview || {};
+    h += `<div class="pending" data-pid="${p.id}"><div class="small muted">Draft ${p.kind === "create_task" ? "task" : "task change"} · not saved yet</div>
+      ${p.kind === "create_task" ? `<div class="t">${esc(v.title)}</div><div class="small">Owner ${esc(v.owner_name || v.owner_id)} · due ${esc(v.due_date)} ${v.campaign_id ? "· " + esc(v.campaign_id) : ""}</div>
+      ${v.rationale ? `<div class="small muted">${esc(v.rationale)}</div>` : ""}${v.success_metric ? `<div class="small">Success: ${esc(v.success_metric)}</div>` : ""}`
+      : `<div class="t">${esc(v.task_id)}: ${esc(JSON.stringify(v.changes))}</div>`}
+      <div class="row"><button class="btn primary small" data-confirm="${p.id}">Confirm</button><button class="btn small" data-reject="${p.id}">Reject</button></div></div>`;
+  });
+  h += `<div class="meta">${g.grounded ? `<span class="tag good" title="Every number in this answer matches a tool result">numbers traced</span>` : `<span class="tag high" title="These numbers were not found in any tool result">unverified: ${esc((g.ungrounded_numbers || []).join(", "))}</span>`}
+    ${r.retried ? `<span class="tag" title="The first draft had an untraced number and was sent back once">re-checked</span>` : ""}
+    <span>${tools.length} tool call${tools.length === 1 ? "" : "s"}${r.ms ? " · " + (r.ms / 1000).toFixed(1) + "s" : ""}</span></div>`;
+  if (tools.length) h += `<details><summary>How this was computed</summary>${tools.map(t => `<div><code>${esc(t.tool)}(${esc(JSON.stringify(t.args))})</code>${t.error ? ` <span style="color:var(--bad)">${esc(t.error)}</span>` : ""}</div>`).join("")}</details>`;
+  return h;
+}
+async function loadChat() {
+  $("#msgs").innerHTML = "";
+  addMsg("bot", `<p>I'm the growth analyst. I'm not trained on this data and don't memorise it: each answer comes from tools that read the dataset in use right now, so an upload or an edit changes my next answer. I cite every number (click a chip to see where it comes from), say when the data can't answer, and draft tasks you confirm.</p><div class="suggest">${SUGGEST.map(s => `<button>${esc(s)}</button>`).join("")}</div>
+    <p class="small" style="margin-top:10px"><b>Demo workflow</b>: press these in order. Ask, diagnose, follow up, draft a task, confirm it, then see it in Tasks and on the Overview flag.</p>
+    <div class="suggest demo">${DEMO.map((s, i) => `<button data-demo="${i}">${i + 1}. ${esc(s)}</button>`).join("")}</div>`);
+  if (!S.conv) return;
+  try {
+    const h = await api("/api/chat/" + S.conv);
+    h.turns.forEach(t => t.role === "user" ? addMsg("user", esc(t.text)) : addMsg("bot", botHtml(t)));
+  } catch (e) {}
+}
+async function send(text) {
+  text = (text || $("#q").value).trim(); if (!text || S.busy) return;
+  S.busy = true; $("#send").disabled = true; $("#q").value = "";
+  addMsg("user", esc(text));
+  const wait = addMsg("bot", `<span class="typing">Working: calling the data tools…</span>`);
+  const t0 = Date.now(); const tick = setInterval(() => { wait.innerHTML = `<span class="typing">Working: calling the data tools… ${Math.round((Date.now() - t0) / 1000)}s</span>`; }, 1000);
+  try {
+    const r = await api("/api/chat", {method: "POST", body: JSON.stringify({conversation_id: S.conv, message: text, as_of_view: S.asOf})});
+    S.conv = r.conversation_id; store("gc_conv", S.conv);
+    wait.innerHTML = botHtml(r);
+  } catch (e) {
+    if (e.body && e.body.conversation_id) { S.conv = e.body.conversation_id; store("gc_conv", S.conv); }
+    wait.innerHTML = `<p style="color:var(--bad)">${esc(e.message)}</p>`;
+  } finally { clearInterval(tick); S.busy = false; $("#send").disabled = false; $("#msgs").scrollTop = $("#msgs").scrollHeight; }
+}
+$("#send").onclick = () => send();
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+$("#msgs").addEventListener("click", async e => {
+  const s = e.target.closest(".suggest button"); if (s) return send(s.dataset.demo != null ? DEMO[+s.dataset.demo] : s.textContent);
+  const c = e.target.closest("[data-confirm]"), r = e.target.closest("[data-reject]");
+  if (!c && !r) return;
+  const pid = (c || r).dataset.confirm || (c || r).dataset.reject, box = (c || r).closest(".pending");
+  try {
+    if (c) { const o = await api(`/api/pending/${pid}/confirm`, {method: "POST"}); box.innerHTML = `<div class="small"><span class="tag good">saved</span> ${esc(o.task?.task_id || "")} ${esc(o.task?.title || "")} · confirmed by ${esc(who())} · <a href="#" data-goto="tasks">open tasks</a></div>`; await refresh(); }
+    else { await api(`/api/pending/${pid}/reject`, {method: "POST"}); box.innerHTML = `<div class="small muted">Rejected. Nothing was saved.</div>`; }
+  } catch (err) { box.insertAdjacentHTML("beforeend", `<div class="small" style="color:var(--bad)">${esc(err.message)}</div>`); }
+});
+$("#newChat").onclick = () => { S.conv = null; store("gc_conv", ""); loadChat(); };
+const toggleChat = open => { $("#app").classList.toggle("chat-closed", !open); store("gc_chat", open ? "1" : "0"); };
+$("#chatToggle").onclick = () => toggleChat($("#app").classList.contains("chat-closed"));
+$("#chatClose").onclick = () => toggleChat(false);
+$("#who").value = store("gc_who") || "";
+$("#who").addEventListener("change", e => store("gc_who", e.target.value));
+
+(async () => {
+  if (store("gc_chat") === "0" || window.innerWidth < 1100) toggleChat(false);
+  loadChat();
+  try { await refresh(); } catch (e) { $("#content").innerHTML = `<div class="banner">Could not load the data: ${esc(e.message)}</div>`; }
+})();
+</script>
+<script src="/extra.js"></script>
+</body>
+</html>
