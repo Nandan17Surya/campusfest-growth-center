@@ -2,7 +2,7 @@
 
 **A growth plan for a college festival, and a working app to run it: a dashboard, a campaign and task manager, and an AI analyst that only answers from the data.**
 
-**Live app:** https://campusfest-growth-center-silk.vercel.app
+**Live app:** https://campusfest-growth-center-dvvn6meev-perks5.vercel.app
 **Strategy deck (3 slides):** [`strategy/CampusFest_Strategy.pdf`](strategy/CampusFest_Strategy.pdf)
 
 *RISA Labs, Growth APM assignment · Challenge A (attendee growth) · Bengaluru · Nandan Surya Rudrapati, AE23B028*
@@ -339,7 +339,7 @@ Every number on screen and in chat is a **fact**. Click it (dotted underline) to
 
 ### Try it in 2 minutes
 
-1. Open the [live app](https://campusfest-growth-center-silk.vercel.app) and type your name in **You:** (used for the audit trail).
+1. Open the [live app](https://campusfest-growth-center-dvvn6meev-perks5.vercel.app) and type your name in **You:** (used for the audit trail).
 2. Open **Ask the analyst** and click the four **Demo workflow** chips in order:
    1. *"What needs attention right now, and who owns it?"* It runs `diagnose` and lists each flag with its owner and evidence.
    2. *"Of the campaigns flagged for cost, which is the most expensive per visitor, and how much more is that than Student Referrals?"* Creator Partners at ₹337.14 per visitor against ₹69.09; the gap comes from the `calculate` tool, not the model's head.
